@@ -1,0 +1,93 @@
+{
+  "source": "EduceLab-Scrolls \u00b7 PHercParis4",
+  "version": "2796a42ba2c88d2acb1d454d2a24736cf463d055af726f254333fc97adf8f1f0",
+  "primary_version": "c9cbd936d4468d83710a627d65b67d33fe50351f3083b1ffdef55cbdae7ef23b",
+  "split": "development",
+  "pilot": {
+    "n": 8,
+    "totals": {
+      "eligible": 28623514,
+      "assigned": 28521526,
+      "contact": 297806,
+      "errors": 782951,
+      "primary_held": 2545443,
+      "primary_errors": 526159,
+      "primary_contact": 148983,
+      "expanded_held": 3514430,
+      "expanded_errors": 640558,
+      "expanded_contact": 265721
+    },
+    "primary": {
+      "assigned_held": 0.08924638183805453,
+      "error_capture": 0.6720203435464033,
+      "contact_capture": 0.5002686312565898,
+      "eligible_kept": 0.9075085260321287,
+      "kept_accuracy": 0.9901142909036748
+    },
+    "expanded": {
+      "assigned_held": 0.12322026528314088,
+      "error_capture": 0.8181329355221464,
+      "contact_capture": 0.8922620766539291,
+      "eligible_kept": 0.8736556944056554,
+      "kept_accuracy": 0.9943058962144184
+    }
+  },
+  "remaining": {
+    "n": 41,
+    "totals": {
+      "eligible": 166680648,
+      "assigned": 166423039,
+      "contact": 2402092,
+      "errors": 6083415,
+      "primary_held": 21495171,
+      "primary_errors": 4374364,
+      "primary_contact": 1258087,
+      "expanded_held": 27743170,
+      "expanded_errors": 5213528,
+      "expanded_contact": 2070921
+    },
+    "primary": {
+      "assigned_held": 0.12915982744432397,
+      "error_capture": 0.7190638810602269,
+      "contact_capture": 0.5237463844015966,
+      "eligible_kept": 0.8694942678648574,
+      "kept_accuracy": 0.9882075750952191
+    },
+    "expanded": {
+      "assigned_held": 0.1667027003394644,
+      "error_capture": 0.8570067963471175,
+      "contact_capture": 0.8621322580484011,
+      "eligible_kept": 0.8320094183939097,
+      "kept_accuracy": 0.993727373653634
+    }
+  },
+  "all_blocks": {
+    "n": 49,
+    "totals": {
+      "eligible": 195304162,
+      "assigned": 194944565,
+      "contact": 2699898,
+      "errors": 6866366,
+      "primary_held": 24040614,
+      "primary_errors": 4900523,
+      "primary_contact": 1407070,
+      "expanded_held": 31257600,
+      "expanded_errors": 5854086,
+      "expanded_contact": 2336642
+    },
+    "primary": {
+      "assigned_held": 0.12332025773583377,
+      "error_capture": 0.7136996484020806,
+      "contact_capture": 0.5211567251799882,
+      "eligible_kept": 0.8750655861599099,
+      "kept_accuracy": 0.988497381198636
+    },
+    "expanded": {
+      "assigned_held": 0.16034096667429534,
+      "error_capture": 0.8525741272748933,
+      "contact_capture": 0.8654556579544856,
+      "eligible_kept": 0.8381130403150343,
+      "kept_accuracy": 0.9938157568014044
+    }
+  }
+}

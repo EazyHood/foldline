@@ -1,0 +1,535 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Foldline · Sheet editor</title>
+<style>
+*{box-sizing:border-box}
+:root{--paper:#f4f1e9;--ink:#1b2c30;--red:#b84320;--line:#cccac0;--rail:#eae7dd;--accent:#1b6156;--mono:"SFMono-Regular",Consolas,"Liberation Mono",monospace}
+body{font:15px/1.42 "Segoe UI",Arial,sans-serif;margin:0;color:var(--ink);background:var(--paper);font-variant-numeric:tabular-nums}
+main,header,footer{max-width:1640px;margin:auto;padding-inline:clamp(14px,3.1vw,56px)}
+h1,h2,p,figure{margin:0}
+h1,h2{font:normal 41px/1 Georgia,serif;letter-spacing:-.053em}
+h2{font-size:26px}
+header,.row,.modes,.toolbar,.group,footer{display:flex;align-items:center;gap:9px}
+header,footer{padding-block:19px;justify-content:space-between}
+header>div,.row{min-width:0}
+small,.kicker,output,code,.tag,.pill{font:12px/1.4 var(--mono)}
+.kicker,.tag{letter-spacing:.1em;text-transform:uppercase;font-weight:bold;font-size:11px}
+.tag{border-left:1px solid var(--line);padding-left:16px;margin-left:10px;max-width:280px}
+.kicker{color:var(--red)}
+small{font-size:12px;color:#4d5b59}
+.logo{height:41px;width:44px}
+button,input,select{font:inherit;color:inherit;border-radius:3px}
+button,select{cursor:pointer}
+button{font-weight:600;line-height:1.14;min-height:34px;border:1px solid var(--line);background:transparent;padding:7px 11px}
+button:hover:not(:disabled),select:hover{border-color:#526563;background:#e1ded3}
+button[aria-pressed=true],button.primary{color:white;background:var(--ink);border-color:var(--ink)}
+button[aria-pressed=true]:hover:not(:disabled),button.primary:hover:not(:disabled){background:var(--accent);color:white}
+button:disabled{cursor:default;opacity:.5}
+button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible,.plane:focus-visible{outline:3px solid #e4773d;outline-offset:3px}
+input[type=range]{accent-color:var(--accent);min-width:0;flex:auto;cursor:pointer}
+input[type=number],select{background:#fdfbf5;width:100%;border:1px solid #a2a59f;padding:6px 8px;min-height:35px}
+label{font-size:13px;font-weight:600}
+[hidden]{display:none!important}
+.group{gap:5px;flex-wrap:wrap}
+.toolbar{padding:12px 0;border-top:1px solid var(--ink);flex-wrap:wrap;justify-content:space-between}
+.modes{flex-wrap:wrap;gap:4px}
+.modes button{font-size:14px;padding-inline:13px;border-color:transparent}
+.modes button[aria-pressed=true]{color:white;background:var(--accent)}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(275px,23%);gap:clamp(18px,2.2vw,35px)}
+.stage{min-width:0}
+.views{display:grid;grid-template:1fr 1fr / minmax(0,2.2fr) minmax(0,1fr);gap:2px;height:clamp(380px,calc(100dvh - 283px),810px);background:#536061;border:1px solid #273536}
+.plane{display:flex;flex-direction:column;min-width:0;min-height:0;position:relative;color:#e6e8df;background:#121d20;isolation:isolate}
+#main{grid-row:1/3}
+.plane figcaption{padding:10px 13px;display:flex;gap:10px;align-items:center;justify-content:space-between;min-height:43px}
+.plane figcaption code{white-space:nowrap;color:#b2c3be}
+.plane figcaption button{padding:5px 8px;font:12px var(--mono);border:1px solid #506061;color:#e5ece6;min-height:27px}
+.plane figcaption button:hover:not(:disabled){color:white;background:#314346;border-color:#82928f}
+.plane figcaption b{font:600 12px var(--mono);color:#dfeae1}
+.plane figcaption b:before{display:inline-block;content:"";height:7px;width:7px;background:#73c6ae;margin-right:8px}
+.frame{position:relative;flex:auto;min-height:0;overflow:hidden}
+canvas{width:100%;height:100%;display:block;touch-action:none;cursor:crosshair;position:absolute;inset:0}
+#main[data-tool=mark] canvas{cursor:cell}
+#main[data-tool=pan] canvas{cursor:grab}
+#main[data-tool=pan] canvas:active{cursor:grabbing}
+.readout{padding:9px 13px;font:12px var(--mono);color:#ccd7d4;display:flex;justify-content:space-between;gap:7px;flex-wrap:wrap}
+#meter{color:#fff}
+.rail{padding-top:2px}
+.rail>section{padding:14px 0;border-top:1px solid var(--line)}
+.rail>section:first-child{padding-top:0;border:0}
+.rail h2{margin:4px 0 8px}
+.rail p,details p{font-size:14px;color:#465550}
+.rail p+p{margin-top:8px}
+.between{justify-content:space-between}
+.block{display:block;margin-top:12px}
+.fields{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-block:10px}
+.fields select,.fields input{margin-top:4px}
+#idPick{width:100%}
+#idPick span{display:inline-block;background:var(--c);width:11px;height:11px;border-radius:1px;margin-right:5px}
+#idPick button{padding:6px 8px;font:13px var(--mono);min-height:30px}
+#sliceLine{padding:13px 0 9px}
+#sliceLabel{min-width:88px}
+#slice{width:70px}
+#jump{gap:9px;flex-wrap:wrap;padding-bottom:9px}
+#jump label{flex:0 0 auto;display:flex;align-items:center;gap:5px;font-family:var(--mono)}
+#jump input{width:80px}
+#jump button{font-size:14px}
+#jump small{margin-left:auto}
+#where{font-size:13px;display:block;min-height:21px;color:#475450}
+#tools{margin:10px 0}
+#export{flex:auto}
+#traceCount{margin-top:10px;display:block}
+#next{margin:9px 0 0;width:100%}
+#status{position:relative;border-block:1px solid var(--line);font-size:14px;padding:10px 0;min-height:42px;color:#4b5450}
+#status.bad{color:var(--red);font-weight:600}
+#status strong{color:var(--ink)}
+details{border-bottom:1px solid var(--line);padding-block:12px}
+summary{font-size:14px;font-weight:bold;cursor:pointer}
+details p{margin-top:9px}
+footer{padding-top:16px;font-size:12px;flex-wrap:wrap}
+#source{display:flex;align-items:center;gap:9px}
+#source:before{content:"";display:inline-block;width:8px;height:8px;background:var(--red);border-radius:50%}
+#sourceBox{text-align:right}
+#sourceBox small{display:block}
+#boot{padding-block:6vh;border-block:1px solid var(--line);font:20px Georgia,serif}
+@media(max-width:1150px){.layout{grid-template-columns:minmax(0,1fr) 260px}.views{grid-template-columns:minmax(0,2fr) minmax(0,1fr)}.plane figcaption{padding-inline:8px}.plane figcaption button{font-size:11px}.modes button{padding-inline:9px}#jump small{margin:0}#jump input{width:68px}}
+@media(max-width:940px){.layout{grid-template-columns:minmax(0,1fr)}.views{height:clamp(390px,55dvh,66vw)}.tag{display:none}.rail{display:grid;grid-template-columns:1fr 1fr;column-gap:25px}.rail>section{padding:12px 0}.rail>section:first-child{padding-top:12px;border-top:1px solid var(--line)}.rail details{grid-column:1/-1}header{padding-block:14px}}
+@media(max-width:670px){.views{grid-template: minmax(0,2.15fr) minmax(0,1fr) / repeat(2,minmax(0,1fr));height:clamp(425px,65dvh,min(137vw,625px))}#main{grid-row:auto;grid-column:1/3}.rail{display:block}.plane figcaption{min-height:32px;padding:5px 7px}.plane figcaption code,.plane figcaption b,.plane figcaption button{font-size:11px}.readout{padding:6px 9px;font-size:11px}.logo{width:31px}h1{font-size:33px}#source{font-size:10px}#sourceBox small{font-size:10px}.toolbar{gap:6px;padding:9px 0}.modes{gap:2px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:100%}.modes button{padding:6px 5px;font-size:13px;min-height:33px}#jump{gap:7px}#jump input{padding:4px 5px;width:57px}#jump small{flex-basis:100%}#zoomOut,#zoomIn{min-width:38px}.plane figcaption b:before{display:none}#sliceLine{gap:5px}#sliceLabel{font-size:12px;min-width:75px}.rail h2{font-size:24px}}
+</style>
+<header>
+ <div class="row"><svg class="logo" viewBox="0 0 48 45" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3.2"><path d="M2 9Q19 -3 24 10T46 12 M2 29Q19 17 24 30T46 32"/><path d="M2 19Q19 7 24 20T46 22" stroke="#c44b23"/></svg><h1>Foldline</h1><span class="tag">Sheet separation</span></div>
+ <div id="sourceBox"><div id="source" class="kicker">Local volume</div><small id="size"></small></div>
+</header>
+<main>
+ <div id="boot" role="status">Opening the local crop…</div>
+ <section id="editor" hidden>
+  <div class="toolbar">
+   <div class="modes" role="group" aria-label="Overlay" id="mode">
+    <button data-mode="scan">Scan</button><button data-mode="mask">Mask</button><button data-mode="chamfer">Distance</button><button data-mode="labels">Foldline</button><button data-mode="truth">Reference</button><button data-mode="review">Review</button>
+   </div>
+   <div class="group" role="group" aria-label="Magnification">
+    <button id="zoomOut" aria-label="Zoom out">−</button><output id="zoomLabel">1×</output><button id="zoomIn" aria-label="Zoom in">+</button><button id="fit">Fit</button><button id="cross" aria-pressed="true">Crosshair</button>
+   </div>
+  </div>
+  <div class="layout">
+   <section class="stage" aria-label="Orthogonal sections">
+    <div class="views">
+     <figure class="plane" id="main" tabindex="0" aria-label="Main slice. Arrow keys move the cursor. Brackets change slice. Space places a mark in mark mode."><figcaption><b></b><code></code></figcaption><div class="frame"><canvas></canvas></div><div class="readout"><span id="coords"></span><span id="meter"></span></div></figure>
+     <figure class="plane" id="side1"><figcaption><b></b><button></button></figcaption><div class="frame"><canvas></canvas></div></figure>
+     <figure class="plane" id="side2"><figcaption><b></b><button></button></figcaption><div class="frame"><canvas></canvas></div></figure>
+    </div>
+    <div class="row" id="sliceLine">
+     <label for="slice" id="sliceLabel">Slice</label><button id="prev" aria-label="Previous slice">−</button>
+     <input type="range" id="slice" min="0" max="1" value="0">
+     <button id="forward" aria-label="Next slice">+</button>
+    </div>
+    <form class="row" id="jump">
+     <label>Z<input id="z" type="number" required></label>
+     <label>Y<input id="y" type="number" required></label>
+     <label>X<input id="x" type="number" required></label>
+     <button type="submit">Go</button><small>Source voxels · zero-based</small>
+    </form>
+    <div id="status" role="status"></div>
+   </section>
+   <aside class="rail" aria-label="Proofreading">
+    <section>
+     <div class="kicker" id="chapter">Inspect</div>
+     <h2 id="headline">Find the join</h2>
+     <p id="lead"></p>
+     <button id="next">Next review target</button>
+     <output id="where"></output>
+    </section>
+    <section>
+     <div class="kicker">Tracing</div>
+     <div id="tools" class="group" role="group" aria-label="Main view tool">
+      <button data-tool="locate" aria-pressed="true">Locate</button>
+      <button data-tool="mark" aria-pressed="false">Mark</button>
+      <button data-tool="pan" aria-pressed="false">Pan</button>
+     </div>
+     <div class="group" id="idPick" aria-label="Existing IDs"></div>
+     <div class="fields">
+      <label>Sheet ID<input type="number" min="1" max="65535" value="1" step="1" id="sheet"></label>
+      <label>Brush<select id="radius"><option value="0">1 voxel</option><option value="1">3 wide</option><option value="2">5 wide</option><option value="4">9 wide</option></select></label>
+     </div>
+     <div class="row"><button id="undo" disabled>Undo</button><button id="redo" disabled>Redo</button><button id="export" class="primary" disabled>Save marks</button></div>
+     <output id="traceCount">No new marks</output>
+    </section>
+    <details>
+     <summary>How to refine a sheet</summary>
+     <p>Locate a layer in two views. Select its ID or enter a new one, choose Mark, then draw on the large view. White pixels are locked input marks. New points have a bright outline. Only mask voxels can be marked.</p>
+     <p>Save marks downloads a small JSON file. Rerun the same split with <code>--edits</code> and a new output directory. The old prediction stays visible until you rerun. For a second pass use the new markers file as <code>--seeds</code>.</p>
+     <p>Focus the large view. Arrow keys move by one voxel, [ and ] change slices. Space paints the cursor in Mark mode. Use the smaller views to move without painting.</p>
+    </details>
+    <details><summary>How to read the overlays</summary>
+     <p id="keyText">Colors identify sheets. Orange indicates competing paths at score 175 or above. Pink indicates unresolved mask voxels. Low scores can still be wrong.</p>
+     <p>Targets visit up to twelve 24³ tiles per issue, largest affected count first. They do not cover every error. Check both sides of every contact.</p>
+    </details>
+   </aside>
+  </div>
+ </section>
+</main>
+<footer><small id="privacy">Local only · this file embeds the selected volume</small><small>Foldline 1.0 · EazyHood</small></footer>
+<!--VOLUME-->
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const {shape, offset, input, ids, arrays, tasks, synthetic, guide, started} =
+  JSON.parse($('meta').textContent);
+const letters = ['Z','Y','X'], fields = letters.map(a=>$(a.toLowerCase()));
+const pos = shape.map(n=>Math.floor(n/2));
+const strides = [shape[1]*shape[2],shape[2],1];
+const axes = [[1,2],[0,2],[0,1]];
+const planeNames = ['XY','XZ','YZ'];
+const n = shape[0]*shape[1]*shape[2];
+const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
+const ix = p=>p[0]*strides[0]+p[1]*strides[1]+p[2];
+const data = {};
+const palette = [[72,206,179],[250,163,84],[170,156,244],[226,106,142],[214,208,96],
+                 [116,184,242],[170,214,108],[244,126,85],[148,218,237],[217,142,219]];
+const colors = new Map(ids.map((id,i)=>[id,palette[i % palette.length]]));
+const color = id=>colors.get(id) || palette[(id+4)%palette.length];
+const changes=new Map(), undo=[], redo=[];
+let mode=started?'labels':'mask', tool='locate', zoom=1, showCross=true;
+let mainAxis=1, shift=[0,0], cursor=-1, queued=false, drag=null;
+const planes = ['main','side1','side2'].map((key,index)=>{
+  const el=$(key), c=el.querySelector('canvas');
+  return {el,c,index,mini:document.createElement('canvas'),context:c.getContext('2d')};
+});
+function tell(message,bad=false){
+  $('status').classList.toggle('bad',bad);
+  $('status').textContent=message;
+}
+const instructions={
+  labels:'Color follows the assigned sheet. White marks are fixed. Pink is unresolved.',
+  scan:'Grayscale is stretched for inspection. White points are your input marks.',
+  mask:'Teal shows the binary foreground. A single bridge can join separate sheets.',
+  truth:'Known synthetic geometry. Dark gaps at the joins are intentionally absent from the reference.',
+  chamfer:'Full-resolution distance along 26 mask neighbors, using exactly the same starting marks.',
+  review:'Orange marks competition between IDs. Pink voxels were left unassigned. Scores are not probabilities.'
+};
+function selectMode(name){
+  mode=name;
+  for(const b of $('mode').children)b.setAttribute('aria-pressed',String(b.dataset.mode===name));
+  tell(instructions[name]);
+  repaint();
+}
+function setTool(name){
+  tool=name;
+  for(const b of $('tools').children)b.setAttribute('aria-pressed',String(b.dataset.tool===tool));
+  $('main').dataset.tool=tool;
+  tell({locate:'Click any section to move the crosshair. Promote a smaller section to inspect it.',
+        pan:'Drag the large section to pan it. Fit restores the full slice.',
+        mark:'Draw on the large section. Existing marks and background are protected. Save marks to rerun.'}[tool]);
+}
+function repaint(){
+  if(queued)return;
+  queued=true; requestAnimationFrame(()=>{queued=false;draw()});
+}
+function rgbFor(i){
+  const lum=14+data.scan[i]*.78;
+  let base=[lum,lum+4,lum+5];
+  if(changes.has(i)) return [255,252,190];
+  if(data.seeds[i])return [249,253,247];
+  if(mode==='scan')return base;
+  let tint=null;
+  if(mode==='mask' && data.mask[i]) tint=[111,205,189];
+  if(mode==='truth' && data.truth[i]) tint=color(data.truth[i]);
+  if(mode==='review'){
+    const r=data.review[i];
+    if(r===255)tint=[243,100,159];
+    else if(r>=175)tint=[255,165,60];
+    else if(data.inspect?.[i])tint=[168,147,252];
+    else if(r>0)tint=[32,92,89];
+  }
+  if((mode==='labels'||mode==='chamfer') && data.mask[i])
+    tint=data[mode][i]?color(data[mode][i]):[249,100,152];
+  if(!tint)return base;
+  return [tint[0]*.8+lum*.2,tint[1]*.8+lum*.2,tint[2]*.8+lum*.2];
+}
+function drawPlane(p){
+  const {el,c,context:g,index,mini}=p;
+  const axis=(mainAxis+index)%3, [v,h]=axes[axis];
+  const dpr=clamp(window.devicePixelRatio||1,1,2);
+  const W=c.clientWidth,H=c.clientHeight;
+  if(!W||!H)return;
+  if(c.width!==Math.round(W*dpr))c.width=Math.round(W*dpr);
+  if(c.height!==Math.round(H*dpr))c.height=Math.round(H*dpr);
+  g.setTransform(dpr,0,0,dpr,0,0);
+  g.fillStyle='#121d20';g.fillRect(0,0,W,H);
+  const w=shape[h],r=shape[v];
+  const scale=Math.max(.01,Math.min((W-14)/w,(H-10)/r))*(index===0?zoom:1);
+  if(index===0){
+    shift[0]=clamp(shift[0],-Math.max(0,(w*scale-W+18)/2),Math.max(0,(w*scale-W+18)/2));
+    shift[1]=clamp(shift[1],-Math.max(0,(r*scale-H+18)/2),Math.max(0,(r*scale-H+18)/2));
+  }
+  const x=(W-w*scale)/2+(index===0?shift[0]:0);
+  const y=(H-r*scale)/2+(index===0?shift[1]:0);
+  Object.assign(p,{axis,v,h,x,y,scale});
+  el.querySelector('b').textContent=planeNames[axis]+' · '+letters[axis]+' '+(pos[axis]+offset[axis]);
+  if(index){
+    const btn=el.querySelector('button');
+    btn.textContent='Enlarge '+planeNames[axis];
+    btn.onclick=()=>{mainAxis=axis;fit()};
+  }else{
+    el.querySelector('code').textContent=letters[h]+' →   '+letters[v]+' ↓';
+  }
+  if(mini.width!==w)mini.width=w;
+  if(mini.height!==r)mini.height=r;
+  const m=mini.getContext('2d'), pixels=m.createImageData(w,r), rgba=pixels.data;
+  const at=pos[axis]*strides[axis];let j=0;
+  const marked=[];
+  for(let row=0;row<r;row++){
+    let i=at+row*strides[v];
+    for(let col=0;col<w;col++,i+=strides[h]){
+      const rgb=rgbFor(i);
+      rgba[j++]=rgb[0];rgba[j++]=rgb[1];rgba[j++]=rgb[2];rgba[j++]=255;
+      if(changes.has(i))marked.push([col,row,i]);
+    }
+  }
+  m.putImageData(pixels,0,0);
+  g.imageSmoothingEnabled=scale<1;
+  g.drawImage(mini,x,y,w*scale,r*scale);
+  g.lineWidth=1.35;
+  for(const [col,row,i] of marked){
+    g.strokeStyle='rgb('+color(changes.get(i)).join(',')+')';
+    g.strokeRect(x+col*scale,y+row*scale,scale,scale);
+  }
+  if(!showCross)return;
+  const u=x+(pos[h]+.5)*scale,t=y+(pos[v]+.5)*scale;
+  g.beginPath();
+  g.moveTo(x,t);g.lineTo(u-5,t);g.moveTo(u+5,t);g.lineTo(x+w*scale,t);
+  g.moveTo(u,y);g.lineTo(u,t-5);g.moveTo(u,t+5);g.lineTo(u,y+r*scale);
+  g.lineWidth=2;g.strokeStyle='rgba(10,22,23,.5)';g.stroke();
+  g.lineWidth=1;g.strokeStyle='rgba(248,245,216,.85)';g.stroke();
+  g.beginPath();g.arc(u,t,4,0,Math.PI*2);g.strokeStyle='white';g.stroke();
+}
+function updateEditing(){
+  $('undo').disabled=!undo.length;
+  $('redo').disabled=!redo.length;
+  $('export').disabled=!changes.size;
+  $('traceCount').textContent=changes.size ? changes.size.toLocaleString('en')+' new voxel'+(changes.size===1?'':'s')+' · rerun to update':'No new marks';
+}
+function draw(){
+  for(const p of planes)drawPlane(p);
+  fields.forEach((el,i)=>{if(el!==document.activeElement)el.value=pos[i]+offset[i]});
+  const a=mainAxis;
+  $('slice').max=shape[a]-1;$('slice').value=pos[a];
+  $('slice').setAttribute('aria-valuetext',letters[a]+' '+(offset[a]+pos[a]));
+  $('sliceLabel').textContent=letters[a]+' = '+(pos[a]+offset[a]);
+  $('prev').disabled=pos[a]===0;$('forward').disabled=pos[a]===shape[a]-1;
+  $('coords').textContent=letters.map((letter,i)=>letter+' '+(pos[i]+offset[i])).join('   ');
+  const k=ix(pos), chosen=changes.get(k)||data.seeds[k];
+  let text=data.mask[k]?'mask':'background';
+  if(chosen)text=(changes.has(k)?'new ':'fixed ')+chosen;
+  else if(mode==='labels'||mode==='chamfer'||mode==='truth'){
+    text=data[mode][k]?'ID '+data[mode][k]:(data.mask[k]&&mode!=='truth'?'unassigned':'background');
+  }else if(mode==='review'&&data.mask[k])text=data.review[k]===255?'unassigned':(data.inspect?.[k]?'withheld · ':'')+'priority '+data.review[k];
+  $('meter').textContent=text;
+  $('zoomLabel').textContent=zoom+'×';
+  $('zoomOut').disabled=zoom<=1;$('zoomIn').disabled=zoom>=16;
+  updateEditing();
+}
+function changeZoom(factor){
+  const p=planes[0], old=zoom;
+  zoom=clamp(zoom*factor,1,16);
+  if(p.scale){
+    const weight=zoom/old;
+    shift=[(shape[p.h]/2-pos[p.h]-.5)*p.scale*weight,(shape[p.v]/2-pos[p.v]-.5)*p.scale*weight];
+  }
+  repaint();
+}
+function fit(){zoom=1;shift=[0,0];repaint()}
+function move(axis,by){pos[axis]=clamp(pos[axis]+by,0,shape[axis]-1);repaint()}
+function position(p,e){
+  const rect=p.c.getBoundingClientRect();
+  const h=Math.floor((e.clientX-rect.left-p.x)/p.scale);
+  const v=Math.floor((e.clientY-rect.top-p.y)/p.scale);
+  if(h<0||v<0||h>=shape[p.h]||v>=shape[p.v])return null;
+  return [v,h];
+}
+function sheet(){
+  const val=Number($('sheet').value);
+  if(!Number.isInteger(val)||val<1||val>65535){
+    tell('Enter a sheet ID from 1 to 65535.',true);
+    return 0;
+  }
+  return val;
+}
+function highlight(){
+  for(const b of $('idPick').querySelectorAll('button'))b.setAttribute('aria-pressed',String(Number(b.dataset.id)===Number($('sheet').value)));
+}
+function stroke(p,point){
+  const [v,h]=point;
+  if(!drag.last)drag.last=point;
+  const [a,b]=drag.last, steps=Math.max(1,Math.abs(v-a),Math.abs(h-b));
+  const r=drag.radius;
+  for(let t=0;t<=steps;t++){
+    let row=Math.round(a+(v-a)*t/steps),col=Math.round(b+(h-b)*t/steps);
+    for(let dv=-r;dv<=r;dv++)for(let dh=-r;dh<=r;dh++){
+      if(dv*dv+dh*dh>r*r||row+dv<0||row+dv>=shape[p.v]||col+dh<0||col+dh>=shape[p.h])continue;
+      const k=pos[p.axis]*strides[p.axis]+(row+dv)*strides[p.v]+(col+dh)*strides[p.h];
+      if(!data.mask[k]||data.seeds[k]||changes.has(k)||changes.size>=250000)continue;
+      changes.set(k,drag.id);drag.items.push([k,drag.id]);
+    }
+  }
+  pos[p.v]=v;pos[p.h]=h;
+  drag.last=point;repaint();
+}
+function finish(){
+  if(!drag)return;
+  if(drag.kind==='mark'){
+    if(drag.items.length){
+      undo.push(drag.items);redo.length=0;
+      tell('Added to this view. Save the marks and rerun to compute new sheet assignments.');
+    }else tell(changes.size>=250000?'This pass has reached 250,000 marks. Save and rerun.':'Draw on unmarked foreground. Use Mask to see the editable area.',true);
+  }
+  drag=null;updateEditing();
+}
+function beginMark(){
+  const id=sheet();
+  if(id)drag={kind:'mark',id,items:[],radius:Number($('radius').value)};
+  return Boolean(id);
+}
+function onMove(p,e){
+  if(!drag||drag.plane!==p||drag.pointer!==e.pointerId)return;
+  if(drag.kind==='pan'){
+    shift=[drag.shift[0]+e.clientX-drag.x,drag.shift[1]+e.clientY-drag.y];
+    repaint();return;
+  }
+  const q=position(p,e);
+  if(!q){drag.last=null;return}
+  if(drag.kind==='mark')stroke(p,q);
+  else{pos[p.v]=q[0];pos[p.h]=q[1];repaint()}
+}
+function connect(p){
+  p.c.addEventListener('pointerdown',e=>{
+    if(drag||e.button!==0||!p.scale)return;
+    if(!p.index)p.el.focus({preventScroll:true});
+    if(!p.index&&tool==='mark'){if(!beginMark())return}
+    else if(!p.index&&tool==='pan')drag={kind:'pan',shift:shift.slice(),x:e.clientX,y:e.clientY};
+    else drag={kind:'locate'};
+    drag.plane=p;drag.pointer=e.pointerId;p.c.setPointerCapture(e.pointerId);
+    onMove(p,e);
+  });
+  p.c.addEventListener('pointermove',e=>onMove(p,e));
+  for(const type of ['pointerup','pointercancel','lostpointercapture'])
+    p.c.addEventListener(type,e=>{if(drag&&drag.pointer===e.pointerId)finish()});
+}
+function target(){
+  if(!tasks.length)return;
+  cursor=(cursor+1)%tasks.length;const t=tasks[cursor];
+  for(let j=0;j<3;j++)pos[j]=t.local_zyx[j];
+  $('where').textContent=(cursor+1)+' / '+tasks.length+' · '+t.voxels+' '+t.kind;
+  showCross=true;$('cross').setAttribute('aria-pressed','true');
+  setTool('locate');selectMode('review');fit();
+}
+function configure(){
+  $('size').textContent=shape.join(' × ')+' · ZYX';
+  if(synthetic){
+    $('source').textContent='Synthetic example';
+    $('privacy').textContent='Synthetic geometry · contains no scroll data';
+    mainAxis=1;pos[0]=Math.floor(shape[0]*.375);pos[1]=Math.floor(shape[1]*.5);
+    pos[2]=Math.floor(shape[2]*.25);
+    $('headline').textContent='Three sheets, two joins';
+    $('lead').textContent=data.chamfer?'At Z 36, Y 64, X 36 the middle sheet bends toward its neighbor. Distance assigns ID 17. Compare Foldline with Reference to check ID 41.':'Toggle Mask and Reference. The middle sheet has two false joins. Check how its ID changes across the two bridges.';
+    $('chapter').textContent='Worked example';
+    $('keyText').textContent='Teal, apricot and lilac identify sheets 17, 41 and 83. White marks are locked. Review shows competition in orange and unresolved voxels in pink.';
+  }else if(!started){
+    $('headline').textContent='Trace the first cut';
+    $('lead').textContent='Mark each visible sheet with a different ID. Keep that ID on other slices. Save the marks and run the split with --edits.';
+    const s=data.mask.indexOf(1,Math.floor(n/2)),k=s>=0?s:data.mask.indexOf(1);
+    for(let j=0;j<3;j++)pos[j]=Math.floor(k/strides[j])%shape[j];
+  }else{
+    $('lead').textContent='Compare the mask with the assignments. Check both sides of each contact. Review targets point to competition and unassigned voxels.';
+    if(tasks.length)for(let j=0;j<3;j++)pos[j]=tasks[0].local_zyx[j];
+  }
+  $('next').hidden=!tasks.length;$('where').hidden=!tasks.length;
+  if(data.inspect){
+    instructions.review='Orange and lilac are withheld in guarded exports. Pink is unassigned. Check each contact against the scan.';
+    $('keyText').textContent='Review shows competing paths in orange and the added contact band in lilac. Guarded exports omit both. Pink stays unassigned. White marks stay locked.';
+    if(!data.truth)$('lead').textContent='Foldline shows all assignments. Review highlights the places held back from the guarded files. Check both sides of each join.';
+  }
+  if(tasks.length)$('where').textContent=tasks.length+' review targets';
+  $('next').onclick=target;
+  $('sheet').value=ids.includes(41)?41:ids[0]||1;
+  $('sheet').oninput=highlight;
+  for(const id of ids.slice(0,12)){
+    const b=document.createElement('button'),dot=document.createElement('span');
+    b.dataset.id=id;dot.style.setProperty('--c','rgb('+color(id).join(',')+')');
+    b.append(dot,String(id));b.onclick=()=>{$('sheet').value=id;highlight()};
+    $('idPick').append(b);
+  }
+  if(ids.length>12){
+    const s=document.createElement('small');
+    s.textContent='+'+(ids.length-12)+' more · type any ID';$('idPick').append(s);
+  }
+  highlight();
+  for(const b of $('mode').children){
+    const name=b.dataset.mode;
+    b.hidden=!arrays.includes(name)||(name==='scan'&&!guide);
+    b.onclick=()=>selectMode(name);
+  }
+  for(const b of $('tools').children)b.onclick=()=>setTool(b.dataset.tool);
+  $('slice').oninput=e=>{pos[mainAxis]=Number(e.target.value);repaint()};
+  $('prev').onclick=()=>move(mainAxis,-1);$('forward').onclick=()=>move(mainAxis,1);
+  $('zoomOut').onclick=()=>changeZoom(.5);$('zoomIn').onclick=()=>changeZoom(2);
+  $('fit').onclick=fit;
+  $('cross').onclick=()=>{showCross=!showCross;$('cross').setAttribute('aria-pressed',String(showCross));repaint()};
+  fields.forEach((el,i)=>{el.min=offset[i];el.max=shape[i]-1+offset[i]});
+  $('jump').onsubmit=e=>{
+    e.preventDefault();
+    for(let j=0;j<3;j++)pos[j]=Number(fields[j].value)-offset[j];
+    fit();
+  };
+  $('undo').onclick=()=>{
+    if(!undo.length||drag)return;
+    const items=undo.pop();for(const [i] of items)changes.delete(i);
+    redo.push(items);repaint();tell('Last stroke undone.');
+  };
+  $('redo').onclick=()=>{
+    if(!redo.length||drag)return;
+    const items=redo.pop();for(const [i,id] of items)changes.set(i,id);
+    undo.push(items);repaint();tell('Stroke restored.');
+  };
+  $('export').onclick=()=>{
+    if(!changes.size||drag)return;
+    const text=JSON.stringify({format:'foldline.trace.1',input,marks:[...changes]});
+    const url=URL.createObjectURL(new Blob([text],{type:'application/json'}));
+    const a=document.createElement('a');a.href=url;a.download='marks-'+input.slice(0,10)+'.json';
+    document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),45000);
+    tell('Use --edits '+a.download+' with the same inputs and a new output folder.');
+  };
+  $('main').addEventListener('keydown',e=>{
+    if(drag||e.altKey||e.ctrlKey||e.metaKey)return;
+    const p=planes[0], keys={ArrowLeft:[p.h,-1],ArrowRight:[p.h,1],ArrowUp:[p.v,-1],ArrowDown:[p.v,1],'[':[p.axis,-1],']':[p.axis,1]};
+    if(keys[e.key]){e.preventDefault();move(...keys[e.key])}
+    else if(e.key===' '&&tool==='mark'&&beginMark()){
+      e.preventDefault();stroke(p,[pos[p.v],pos[p.h]]);finish();
+    }
+  });
+  $('editor').hidden=false;$('boot').hidden=true;
+  const watcher=new ResizeObserver(repaint);
+  for(const p of planes){connect(p);watcher.observe(p.c)}
+  selectMode(mode);draw();
+}
+async function load(){
+  if(!window.DecompressionStream)throw new Error('Use a recent browser with gzip support.');
+  for(const key of arrays){
+    const node=$('data-'+key), binary=atob(node.textContent.trim());
+    node.remove();
+    const bytes=new Uint8Array(binary.length);
+    for(let i=0;i<bytes.length;i++)bytes[i]=binary.charCodeAt(i);
+    const decompressed=new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));
+    const raw=await new Response(decompressed).arrayBuffer();
+    const wide=['labels','seeds','truth','chamfer'].includes(key);
+    data[key]=wide?new Uint16Array(raw):new Uint8Array(raw);
+    if(data[key].length!==n)throw new Error('The embedded crop is incomplete.');
+  }
+  configure();
+}
+load().catch(e=>{$('boot').hidden=false;$('boot').textContent='Could not open the crop. '+e.message});
+</script>
+</html>

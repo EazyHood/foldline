@@ -17,4 +17,10 @@ dist/
 build/
 .pytest_cache/
 .DS_Store
+**/review.html
+**/summary.json
+marks*.json
+correction*.json
+.foldline-*
+*.tmp
 
